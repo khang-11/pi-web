@@ -1,14 +1,16 @@
 import type { McpConfigFieldRef } from "./api-types";
 import { isRecord } from "./is-record";
+import { WEB_AUTH_VARIABLES, WEB_AUTH_VARIABLE_LIST, isWebAuthVariable } from "./web-auth-env";
 
 // Which values of an `mcp.json` entry pi resolves before it connects, and the
-// PI_WEB_PASSWORD rule over them. Client-safe, with no runtime imports: the
-// add pane (`components/mcp-add-helpers.ts`) previews and pre-blocks with the
-// same walk the server-side reader, the transport and the routes use
+// Pi Web sign-in secret rule over them. Client-safe, with no runtime imports:
+// the add pane (`components/mcp-add-helpers.ts`) previews and pre-blocks with
+// the same walk the server-side reader, the transport and the routes use
 // (re-exported by `lib/mcp-transport.ts`), so a change to which fields pi
 // resolves is made once.
 
 export const WEB_PASSWORD_VARIABLE = "PI_WEB_PASSWORD";
+export { WEB_AUTH_VARIABLES, WEB_AUTH_VARIABLE_LIST, isWebAuthVariable };
 
 export interface McpResolvedConfigValue extends McpConfigFieldRef {
   value: string;
@@ -49,19 +51,29 @@ export function resolvedConfigValues(config: unknown): McpResolvedConfigValue[] 
 }
 
 /**
- * The value of `config` that references `PI_WEB_PASSWORD`, or undefined.
- * Values resolve against this process's environment, which still holds the
- * password, so removing it from the server's environment is not enough. Names
- * compare case-insensitively, as Windows resolves them. A `!command` can read
- * the variable without a `$` reference, so any mention counts; the SDK still
- * runs it with this process's whole environment.
+ * The Pi Web sign-in secret (`PI_WEB_PASSWORD`, `PI_WEB_OIDC_CLIENT_SECRET` or
+ * `PI_WEB_SESSION_SECRET`) that `value` references, or undefined. Values
+ * resolve against this process's environment, which still holds the secrets,
+ * so removing them from a server's environment is not enough. Names compare
+ * case-insensitively, as Windows resolves them. A `!command` can read a
+ * variable without a `$` reference, so any mention counts; the SDK still runs
+ * it with this process's whole environment.
+ */
+export function webAuthVariableIn(value: string, parsers: McpConfigValueParsers): string | undefined {
+  if (parsers.isCommandConfigValue(value)) {
+    const upper = value.toUpperCase();
+    return WEB_AUTH_VARIABLES.find((variable) => upper.includes(variable));
+  }
+  const names = parsers.getConfigValueEnvVarNames(value).map((name) => name.toUpperCase());
+  return WEB_AUTH_VARIABLES.find((variable) => names.includes(variable));
+}
+
+/**
+ * The value of `config` that references a Pi Web sign-in secret, or undefined.
  */
 export function findWebPasswordField(config: unknown, parsers: McpConfigValueParsers): McpConfigFieldRef | undefined {
   for (const { value, ...field } of resolvedConfigValues(config)) {
-    const references = parsers.isCommandConfigValue(value)
-      ? value.toUpperCase().includes(WEB_PASSWORD_VARIABLE)
-      : parsers.getConfigValueEnvVarNames(value).some((name) => name.toUpperCase() === WEB_PASSWORD_VARIABLE);
-    if (references) return field;
+    if (webAuthVariableIn(value, parsers)) return field;
   }
   return undefined;
 }

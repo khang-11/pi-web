@@ -231,7 +231,7 @@ export async function readConnectableMcpEntry(req: Request): Promise<McpConnecta
     if (typeof resolved === "string") return mcpEntryRefusal(409, "server-invalid", resolved, { name });
     const { config, configKey } = resolved;
     if (findWebPasswordField(config, internals)) {
-      return mcpEntryRefusal(409, "web-password", `"${name}" references PI_WEB_PASSWORD, so Pi Web does not connect it`, { name });
+      return mcpEntryRefusal(409, "web-password", `"${name}" references a Pi Web sign-in secret, so Pi Web does not connect it`, { name });
     }
     return {
       scope,

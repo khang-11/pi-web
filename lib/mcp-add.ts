@@ -9,6 +9,7 @@ import {
   suggestFreeName,
 } from "./mcp-import";
 import { findWebPasswordField, resolvedConfigValues } from "./mcp-transport";
+import { isWebAuthVariable } from "./web-auth-env";
 import type { PiSdkInternals } from "./pi-sdk-internals";
 import { isRecord } from "./is-record";
 
@@ -124,7 +125,7 @@ export function mcpHostEnvNames(
   for (const { kind, value } of resolvedConfigValues(config)) {
     if (kind === "env" || internals.isCommandConfigValue(value)) continue;
     for (const name of internals.getConfigValueEnvVarNames(value)) {
-      if (name.toUpperCase() === "PI_WEB_PASSWORD") continue;
+      if (isWebAuthVariable(name)) continue;
       if (environment[name] !== undefined && !names.includes(name)) names.push(name);
     }
   }
@@ -186,7 +187,7 @@ export function prepareMcpAdd(
   const validated = internals.validateMcpServerConfig(name, filled.config);
   if (typeof validated === "string") return { ok: false, status: 409, reason: "server-invalid", error: validated, name };
   if (findWebPasswordField(filled.config, internals)) {
-    return { ok: false, status: 409, reason: "web-password", error: `"${name}" references PI_WEB_PASSWORD, so Pi Web does not add it`, name };
+    return { ok: false, status: 409, reason: "web-password", error: `"${name}" references a Pi Web sign-in secret, so Pi Web does not add it`, name };
   }
   if (request.scope === "project" && filled.secretPaths.length > 0) {
     return {

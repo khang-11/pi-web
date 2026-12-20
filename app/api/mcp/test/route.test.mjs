@@ -171,7 +171,7 @@ test("MCP off on the server refuses every test", async () => {
 test("an entry Pi Web would not connect is refused before anything runs", async () => {
   assert.deepEqual(await post({ scope: "global", name: "pw" }), {
     status: 409,
-    body: { error: "\"pw\" references PI_WEB_PASSWORD, so Pi Web does not connect it", reason: "web-password", name: "pw" },
+    body: { error: "\"pw\" references a Pi Web sign-in secret, so Pi Web does not connect it", reason: "web-password", name: "pw" },
   });
   const invalid = await post({ scope: "global", name: "sse" });
   assert.equal(invalid.status, 409);

@@ -8,20 +8,18 @@ import {
 import { hasJsonContentType, isApiRequestAllowed } from "@/lib/request-security";
 import {
   createWebSessionToken,
+  getOidcSettings,
+  isSecureRequest,
   isValidBasicAuthorization,
   isValidWebPassword,
   isValidWebSessionToken,
   isWebPasswordEnabled,
   PI_WEB_SESSION_COOKIE,
   PI_WEB_SESSION_MAX_AGE,
+  webSessionSecret,
 } from "@/lib/web-auth";
 
 export const dynamic = "force-dynamic";
-
-function isSecureRequest(request: Request): boolean {
-  return new URL(request.url).protocol === "https:"
-    || request.headers.get("x-forwarded-proto")?.split(",", 1)[0]?.trim() === "https";
-}
 
 function tooManyAttempts(retryAfterMs: number): NextResponse {
   return NextResponse.json(
@@ -54,12 +52,21 @@ export async function GET(request: NextRequest) {
   }
 
   const password = process.env.PI_WEB_PASSWORD;
-  const enabled = isWebPasswordEnabled(password);
+  const passwordEnabled = isWebPasswordEnabled(password);
+  const oidc = getOidcSettings();
+  const oidcEnabled = oidc !== undefined;
+  const enabled = passwordEnabled || oidcEnabled;
   const authenticated = !enabled
     || isValidBasicAuthorization(request.headers.get("authorization"), password)
-    || isValidWebSessionToken(request.cookies.get(PI_WEB_SESSION_COOKIE)?.value, password);
+    || isValidWebSessionToken(request.cookies.get(PI_WEB_SESSION_COOKIE)?.value, webSessionSecret());
   return NextResponse.json(
-    { enabled, authenticated },
+    {
+      enabled,
+      authenticated,
+      passwordEnabled,
+      oidcEnabled,
+      oidcDisplayName: oidc?.displayName ?? null,
+    },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -94,11 +101,15 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const sessionSecret = webSessionSecret();
+  if (!sessionSecret) {
+    return NextResponse.json({ error: "Session signing is not configured" }, { status: 500 });
+  }
   recordAuthSuccess();
   const response = NextResponse.json({ ok: true });
   response.cookies.set({
     name: PI_WEB_SESSION_COOKIE,
-    value: createWebSessionToken(password),
+    value: createWebSessionToken(sessionSecret),
     httpOnly: true,
     sameSite: "lax",
     secure: isSecureRequest(request),

@@ -15,3 +15,9 @@ export function safeLoginDestination(next: string | null, origin: string): strin
     return "/";
   }
 }
+
+/** `safeLoginDestination()` as a path, for redirects built on the server. */
+export function safeLoginPath(next: string | null): string {
+  const url = new URL(safeLoginDestination(next, "http://pi-web.invalid"), "http://pi-web.invalid");
+  return `${url.pathname}${url.search}${url.hash}`;
+}

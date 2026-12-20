@@ -14,7 +14,9 @@ import {
   isValidWebSessionToken,
   isValidBasicAuthorization,
   isWebPasswordEnabled,
+  isWebAuthEnabled,
   PI_WEB_SESSION_COOKIE,
+  webSessionSecret,
 } from "@/lib/web-auth";
 
 function tooManyAttempts(retryAfterMs: number): NextResponse {
@@ -62,17 +64,22 @@ function routeRequest(request: NextRequest): NextResponse {
     return NextResponse.json({ error: "Untrusted API request" }, { status: 403 });
   }
 
+  const pathname = request.nextUrl.pathname;
   const password = process.env.PI_WEB_PASSWORD;
-  if (!isWebPasswordEnabled(password)) {
-    if (request.nextUrl.pathname === "/login") {
+  const passwordEnabled = isWebPasswordEnabled(password);
+  if (!isWebAuthEnabled()) {
+    if (pathname === "/login") {
       return NextResponse.redirect(new URL("/", request.url));
     }
     return NextResponse.next();
   }
 
-  let authenticated = isValidWebSessionToken(request.cookies.get(PI_WEB_SESSION_COOKIE)?.value, password);
+  let authenticated = isValidWebSessionToken(
+    request.cookies.get(PI_WEB_SESSION_COOKIE)?.value,
+    webSessionSecret(),
+  );
   const authorization = isApiRequest ? request.headers.get("authorization") : null;
-  if (!authenticated && authorization && /^Basic\s/i.test(authorization)) {
+  if (!authenticated && passwordEnabled && authorization && /^Basic\s/i.test(authorization)) {
     // Every Basic header is a password guess, so it shares the login form's
     // throttle; otherwise any API path (or GET /api/web-auth) answers guesses
     // at full speed. While blocked even the right password is refused, or the
@@ -84,12 +91,17 @@ function routeRequest(request: NextRequest): NextResponse {
     authenticated = isValidBasicAuthorization(authorization, password);
     if (!authenticated) recordAuthFailure();
   }
-  if (request.nextUrl.pathname === "/login") {
+  if (pathname === "/login") {
     return authenticated
       ? NextResponse.redirect(new URL("/", request.url))
       : NextResponse.next();
   }
-  if (request.nextUrl.pathname === "/api/web-auth") return NextResponse.next();
+  // The web-auth API and the OIDC sign-in endpoints answer without a session:
+  // the login page reads the configured methods, and the callback arrives
+  // before a session exists.
+  if (pathname === "/api/web-auth" || pathname.startsWith("/api/web-auth/")) {
+    return NextResponse.next();
+  }
 
   if (!authenticated) {
     if (!isApiRequest) {
@@ -103,7 +115,9 @@ function routeRequest(request: NextRequest): NextResponse {
       status: 401,
       headers: {
         "Cache-Control": "no-store",
-        "WWW-Authenticate": 'Basic realm="Pi Web", charset="UTF-8"',
+        ...(passwordEnabled
+          ? { "WWW-Authenticate": 'Basic realm="Pi Web", charset="UTF-8"' }
+          : {}),
       },
     });
   }
