@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { isWebAuthVariable } from "./web-auth-env";
 import { execFile } from "child_process";
 import { readFile } from "fs/promises";
 import { homedir } from "os";
@@ -85,9 +86,9 @@ export function shellEnvironment(
 ): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(processEnv)) {
-    // The browser login password guards this server, not the shells it starts.
+    // The sign-in secrets guard this server, not the shells it starts.
     const comparableKey = platform === "win32" ? key.toUpperCase() : key;
-    if (value !== undefined && comparableKey !== "PI_WEB_PASSWORD") env[key] = value;
+    if (value !== undefined && !isWebAuthVariable(comparableKey)) env[key] = value;
   }
   env.TERM = "xterm-256color";
   env.COLORTERM = "truecolor";

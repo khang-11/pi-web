@@ -92,7 +92,12 @@ function startServer({ port, hostname, openBrowser }) {
   }
 
   const loopbackHostnames = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
-  const passwordEnabled = Boolean(process.env.PI_WEB_PASSWORD);
+  const oidcEnabled = Boolean(
+    process.env.PI_WEB_OIDC_ISSUER
+    && process.env.PI_WEB_OIDC_CLIENT_ID
+    && process.env.PI_WEB_OIDC_CLIENT_SECRET,
+  );
+  const authEnabled = Boolean(process.env.PI_WEB_PASSWORD) || oidcEnabled;
 
   if (!fs.existsSync(nextDir)) {
     console.error("Build artifacts not found. Please report this issue.");
@@ -108,9 +113,9 @@ function startServer({ port, hostname, openBrowser }) {
   }
 
   if (!loopbackHostnames.has(hostname)) {
-    if (passwordEnabled) {
+    if (authEnabled) {
       console.warn(
-        `Warning: pi-web is listening on ${hostname} with password authentication over HTTP. Use HTTPS or a trusted VPN to protect the password in transit.`,
+        `Warning: pi-web is listening on ${hostname} with authentication over HTTP. Use HTTPS or a trusted VPN to protect credentials in transit.`,
       );
     } else {
       console.warn(

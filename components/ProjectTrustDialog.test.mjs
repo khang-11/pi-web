@@ -147,10 +147,10 @@ test("each server shows its transport, what it would run or reach, and why it is
   // The pi CLI shares the trust decision and does not refuse the password, so this is a warning, not a reassurance.
   assert.equal(
     leaky,
-    "leaky stdio node References PI_WEB_PASSWORD. Pi Web refuses to connect it, but the pi CLI reads this file too"
-      + " and would send the password on if that variable is set where the CLI runs: env PASS",
+    "leaky stdio node References a Pi Web sign-in secret. Pi Web refuses to connect it, but the pi CLI reads this file too"
+      + " and would send the secret on if that variable is set where the CLI runs: env PASS",
   );
-  assert.match(html, /<p class="project-trust-mcp-line is-warning">References PI_WEB_PASSWORD\./);
+  assert.match(html, /<p class="project-trust-mcp-line is-warning">References a Pi Web sign-in secret\./);
   assert.equal(off, "off stdio node off.js Turned off in the file, so it does not connect.");
   assert.doesNotMatch(shown, /listed unchecked|declares no servers/);
 });

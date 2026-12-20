@@ -63,6 +63,14 @@ Environment:
   PI_WEB_NO_OPEN             Set to 1/true/yes/on to disable browser open
   PI_WEB_APP_NAME            PWA manifest name (trimmed; default Pi Web)
   PI_WEB_PASSWORD            Enable browser password login and API Basic Auth
+  PI_WEB_OIDC_ISSUER         OpenID Connect issuer URL; enables SSO sign-in
+  PI_WEB_OIDC_CLIENT_ID      OIDC client id
+  PI_WEB_OIDC_CLIENT_SECRET  OIDC client secret
+  PI_WEB_OIDC_REDIRECT_URI   OIDC callback URL (default: this origin's /api/web-auth/oidc/callback)
+  PI_WEB_OIDC_SCOPES         OIDC scopes, space-separated (default: openid profile email)
+  PI_WEB_OIDC_DISPLAY_NAME   Provider name on the sign-in button (default: OpenID Connect)
+  PI_WEB_OIDC_ALLOWED_GROUPS Groups allowed to sign in, comma-separated (default: any authorized user)
+  PI_WEB_SESSION_SECRET      Signs session cookies (default: password, else OIDC client secret)
   PI_WEB_ALLOWED_HOSTS       Extra exact proxy/custom hostnames, comma-separated
   PI_WEB_FRAME_ANCESTORS     Other origins allowed to embed Pi Web in an iframe, comma-separated
   PI_WEB_SKIP_VERSION_CHECK  Set to 1 to disable Pi Web update checks

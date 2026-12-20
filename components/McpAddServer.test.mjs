@@ -308,7 +308,7 @@ test("a refused Add says why; host variables are added only through an explicit 
   assert.match(text(html), /Not added: pi refuses it as filled in: server "server": url must be an http or https URL/);
   assert.doesNotMatch(text(html), /does not connect it/);
   html = pane({ draft: { text: "https://api.example.com/mcp" }, failure: { error: "x", reason: "web-password", name: "server" } });
-  assert.match(text(html), /Not added: It references PI_WEB_PASSWORD, so Pi Web does not add it\./);
+  assert.match(text(html), /Not added: It references a Pi Web sign-in secret, so Pi Web does not add it\./);
 });
 
 test("Settings › MCP opens the add pane from the sidebar, keeps the draft, and says what Add wrote", () => {

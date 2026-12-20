@@ -75,6 +75,14 @@ Options of the `pi-web` command. A command-line option overrides its environment
 | `PI_WEB_FRAME_ANCESTORS` | Origins allowed to embed Pi Web in an iframe, comma-separated | Same origin only |
 | `PI_WEB_WORKTREE_BASE_SUFFIX` | Suffix of the folder new worktrees are created in | `-worktrees` |
 | `PI_WEB_PASSWORD` | Password to sign in with; API clients use Basic Auth with username `pi` | No password |
+| `PI_WEB_OIDC_ISSUER` | OpenID Connect issuer URL; enables single sign-on together with the client id and secret | Unset |
+| `PI_WEB_OIDC_CLIENT_ID` | OpenID Connect client id | Unset |
+| `PI_WEB_OIDC_CLIENT_SECRET` | OpenID Connect client secret | Unset |
+| `PI_WEB_OIDC_REDIRECT_URI` | Sign-in callback URL registered with the provider | `<origin>/api/web-auth/oidc/callback` |
+| `PI_WEB_OIDC_SCOPES` | Scopes requested at sign-in, space-separated | `openid profile email` |
+| `PI_WEB_OIDC_DISPLAY_NAME` | Provider name on the sign-in button | `OpenID Connect` |
+| `PI_WEB_OIDC_ALLOWED_GROUPS` | Groups from the ID token's `groups` claim that may sign in, comma-separated | Any authorized user |
+| `PI_WEB_SESSION_SECRET` | Signs session cookies; set it to keep sessions across password or secret changes | Password, else OIDC client secret |
 | `PI_WEB_IDLE_TIMEOUT_MS` | Milliseconds before an idle session closes; `0` keeps it open | `600000` (10 min) |
 | `PI_WEB_SHUTDOWN_DEADLINE_MS` | Milliseconds extensions get to handle `session_shutdown` | `5000` (5 s) |
 | `PI_CODEMODE_MAX_WORKERS` | Codemode scripts running at once, across all sessions; each may use up to 256 MB | `8` |
@@ -94,7 +102,19 @@ Anyone who can reach Pi Web can run commands on your computer through the agent.
 PI_WEB_PASSWORD='a-long-random-password' pi-web --hostname 0.0.0.0
 ```
 
-The password does not encrypt the connection. Over the internet, use HTTPS through a reverse proxy, or a VPN; add the proxy's hostname to `PI_WEB_ALLOWED_HOSTS`.
+Credentials do not encrypt the connection. Over the internet, use HTTPS through a reverse proxy, or a VPN; add the proxy's hostname to `PI_WEB_ALLOWED_HOSTS`.
+
+### Single Sign-On (OpenID Connect)
+
+Pi Web can sign users in through an OpenID Connect provider instead of, or alongside, the password. Set `PI_WEB_OIDC_ISSUER`, `PI_WEB_OIDC_CLIENT_ID` and `PI_WEB_OIDC_CLIENT_SECRET`; the login page then offers **Sign in with <provider>** (the name comes from `PI_WEB_OIDC_DISPLAY_NAME`). Registration at the provider:
+
+- **Redirect URI**: `https://<your-host>/api/web-auth/oidc/callback`, or the exact value of `PI_WEB_OIDC_REDIRECT_URI`
+- **Grant type**: authorization code (Pi Web sends a PKCE `S256` challenge and the client secret at the token endpoint)
+- **Scopes**: `openid profile email`, or `PI_WEB_OIDC_SCOPES`
+
+Pi Web discovers the provider's endpoints from `PI_WEB_OIDC_ISSUER/.well-known/openid-configuration`, verifies the ID token's RS/PS/ES signature against the provider's JWKS, and checks `iss`, `aud`, `exp`, `nonce` and `sub`. Restrict who may sign in with the provider's own application policy, or by requiring a group from the `groups` claim with `PI_WEB_OIDC_ALLOWED_GROUPS`. The session cookie is signed with `PI_WEB_SESSION_SECRET` when set, else the password, else the client secret. Logging out clears Pi Web's cookie only; the provider's session stays.
+
+`PI_WEB_PASSWORD` stays available as a fallback sign-in (and for API Basic Auth) when set. `PI_WEB_OIDC_CLIENT_SECRET` and `PI_WEB_SESSION_SECRET` are kept out of project commands, terminals, MCP servers and update checks, and `mcp.json` entries may not reference them.
 
 Over plain HTTP the browser opens at most six connections, so many open chats, terminals or previews make requests wait; see [Serving Pi Web over HTTP/2](./docs/http2.md).
 
