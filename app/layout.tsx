@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { PwaRegistration } from "@/components/PwaRegistration";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "katex/dist/katex.min.css";
@@ -11,9 +11,12 @@ import "./debug-panel.css";
 import "./system-panels.css";
 import "./session-info.css";
 
-const notoSansMono = Noto_Sans_Mono({
-  subsets: ["latin", "cyrillic"],
+// Vendored so `next build` needs no network access (Nix builds run in a
+// sandbox without Google Fonts); see app/fonts/OFL.txt for the license.
+const notoSansMono = localFont({
+  src: "./fonts/NotoSansMono-Variable.ttf",
   variable: "--font-noto-mono",
+  weight: "100 900",
   display: "swap",
 });
 
